@@ -1,0 +1,93 @@
+package com.example.demo.controller;
+
+import com.example.demo.service.InputService;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RestController;
+
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+
+@RestController
+public class IOTestController {
+    private final InputService inputService;
+    public IOTestController(InputService inputService) {
+        this.inputService = inputService;
+    }
+
+
+    @GetMapping("/io/multi")
+    public String multi() throws Exception {
+        int threadCount = 100_000;
+
+        long start = System.currentTimeMillis();
+
+        ExecutorService es = Executors.newFixedThreadPool(700);
+        CountDownLatch latch = new CountDownLatch(threadCount);
+
+        for (int i = 0; i < threadCount; i++) {
+            es.submit(() -> {
+                inputService.BigIOTask();
+                latch.countDown();
+            });
+        }
+
+        latch.await();
+        es.shutdown();
+
+        long end = System.currentTimeMillis();
+        int result=inputService.getNumber();
+        inputService.init();
+        return "결과: " + result + ", 소요시간: " + (end - start) + " ms";
+    }
+
+    @GetMapping("/io/multi2")
+    public String multi2() throws Exception {
+        int threadCount = 100_000;
+
+        long start = System.currentTimeMillis();
+
+        CountDownLatch latch = new CountDownLatch(threadCount);
+
+        try (var executor = Executors.newVirtualThreadPerTaskExecutor()) {
+            for (int i = 0; i < threadCount; i++) {
+                executor.submit(() -> {
+                    inputService.BigIOTask();
+                    latch.countDown();
+                });
+            }
+            latch.await();
+        }
+
+        long end = System.currentTimeMillis();
+        int result=inputService.getNumber();
+        inputService.init();
+        return "결과: " + result + ", 소요시간: " + (end - start) + " ms";
+    }
+
+    @GetMapping("/io/cache")
+    public String cache() throws Exception {
+        int threadCount = 100_000;
+
+        long start = System.currentTimeMillis();
+
+        ExecutorService es = Executors.newCachedThreadPool(); // 캐시드 스레드 풀
+        CountDownLatch latch = new CountDownLatch(threadCount);
+
+        for (int i = 0; i < threadCount; i++) {
+            es.submit(() -> {
+                inputService.BigIOTask();
+                latch.countDown();
+            });
+        }
+
+        latch.await();
+        es.shutdown();
+
+        long end = System.currentTimeMillis();
+        int result = inputService.getNumber();
+        inputService.init();
+        return "결과: " + result + ", 소요시간: " + (end - start) + " ms";
+    }
+}
