@@ -1,6 +1,7 @@
 package com.example.demo.controller;
 
 import com.example.demo.service.InputService;
+import com.example.demo.service.task.BlockTestVirtual;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RestController;
@@ -12,14 +13,20 @@ import java.util.concurrent.Executors;
 @RestController
 public class InputTestController {
     private final InputService inputService;
-    public InputTestController(InputService inputService) {
+    private final BlockTestVirtual blockTestVirtual;
+    public InputTestController(InputService inputService, BlockTestVirtual blockTestVirtual) {
         this.inputService = inputService;
+        this.blockTestVirtual = blockTestVirtual;
     }
 
     @GetMapping("/test")
     public synchronized String test(){
         inputService.plusTask();
         return "tt";
+    }
+    @GetMapping("/vitest")
+    public void vitest() throws Exception {
+        blockTestVirtual.tttt();
     }
 
     @GetMapping("/number")
